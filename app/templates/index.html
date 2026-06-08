@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Todo App</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+           background: #f0f2f5; min-height: 100vh; padding: 2rem; }
+    .container { max-width: 600px; margin: 0 auto; }
+    .header { background: #fff; border-radius: 12px; padding: 1.5rem;
+              margin-bottom: 1rem; display: flex; justify-content: space-between;
+              align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .header h1 { font-size: 1.4rem; color: #1a1a2e; }
+    .header .user { font-size: .85rem; color: #666; }
+    .header .user span { font-weight: 600; color: #4361ee; }
+    .logout { font-size: .8rem; color: #e63946; text-decoration: none; margin-left: 1rem; }
+    .add-form { background: #fff; border-radius: 12px; padding: 1.2rem;
+                margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.1);
+                display: flex; gap: .75rem; }
+    .add-form input { flex: 1; border: 1.5px solid #e0e0e0; border-radius: 8px;
+                      padding: .6rem 1rem; font-size: .95rem; outline: none;
+                      transition: border .2s; }
+    .add-form input:focus { border-color: #4361ee; }
+    .add-form button { background: #4361ee; color: #fff; border: none;
+                       border-radius: 8px; padding: .6rem 1.2rem; cursor: pointer;
+                       font-size: .95rem; font-weight: 500; transition: background .2s; }
+    .add-form button:hover { background: #3451d1; }
+    .todo-list { display: flex; flex-direction: column; gap: .6rem; }
+    .todo-item { background: #fff; border-radius: 10px; padding: 1rem 1.2rem;
+                 display: flex; align-items: center; gap: .75rem;
+                 box-shadow: 0 1px 3px rgba(0,0,0,.08); transition: opacity .2s; }
+    .todo-item.done { opacity: .55; }
+    .todo-item.done .title { text-decoration: line-through; color: #999; }
+    .title { flex: 1; font-size: .95rem; color: #333; }
+    .btn-toggle { background: #e8f4fd; color: #4361ee; border: none;
+                  border-radius: 6px; padding: .35rem .75rem; cursor: pointer;
+                  font-size: .8rem; font-weight: 500; }
+    .btn-toggle:hover { background: #d0e8fb; }
+    .btn-done { background: #e8f5e9; color: #2e7d32; }
+    .btn-done:hover { background: #c8e6c9; }
+    .btn-delete { background: #fdecea; color: #c62828; border: none;
+                  border-radius: 6px; padding: .35rem .75rem; cursor: pointer;
+                  font-size: .8rem; font-weight: 500; }
+    .btn-delete:hover { background: #f9c9c5; }
+    .empty { text-align: center; color: #aaa; padding: 2rem; font-size: .95rem; }
+    .stats { text-align: right; font-size: .8rem; color: #999; margin-bottom: .5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>📝 Todo App</h1>
+    <div class="user">
+      Logged in as <span>{{ user }}</span>
+      <a href="/logout" class="logout">Logout</a>
+    </div>
+  </div>
+
+  <form class="add-form" action="/add" method="POST">
+    <input type="text" name="title" placeholder="Add a new todo..." required autocomplete="off"/>
+    <button type="submit">Add</button>
+  </form>
+
+  {% if todos %}
+  <div class="stats">{{ todos|selectattr('done')|list|length }}/{{ todos|length }} completed</div>
+  {% endif %}
+
+  <div class="todo-list">
+    {% for todo in todos %}
+    <div class="todo-item {% if todo.done %}done{% endif %}">
+      <span class="title">{{ todo.title }}</span>
+      <a href="/done/{{ todo.id }}">
+        <button class="btn-toggle {% if todo.done %}btn-done{% endif %}">
+          {% if todo.done %}✓ Done{% else %}Mark Done{% endif %}
+        </button>
+      </a>
+      <a href="/delete/{{ todo.id }}">
+        <button class="btn-delete">Delete</button>
+      </a>
+    </div>
+    {% else %}
+    <div class="empty">No todos yet. Add one above! 🎉</div>
+    {% endfor %}
+  </div>
+</div>
+</body>
+</html>
