@@ -18,9 +18,12 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db = SQLAlchemy(app)
 
 # Keycloak OIDC
-KEYCLOAK_URL      = os.environ.get("KEYCLOAK_URL", "http://keycloak.local")
-KEYCLOAK_REALM    = os.environ.get("KEYCLOAK_REALM", "myrealm")
-KEYCLOAK_CLIENT_ID     = os.environ.get("KEYCLOAK_CLIENT_ID", "todo-app")
+# Internal URL — for Flask to fetch OIDC config (inside cluster)
+KEYCLOAK_URL          = os.environ.get("KEYCLOAK_URL", "http://keycloak.keycloak.svc.cluster.local")
+# External URL — for browser redirect (accessible from laptop)
+KEYCLOAK_EXTERNAL_URL = os.environ.get("KEYCLOAK_EXTERNAL_URL", "http://keycloak.local")
+KEYCLOAK_REALM        = os.environ.get("KEYCLOAK_REALM", "myrealm")
+KEYCLOAK_CLIENT_ID    = os.environ.get("KEYCLOAK_CLIENT_ID", "todo-app")
 KEYCLOAK_CLIENT_SECRET = os.environ.get("KEYCLOAK_CLIENT_SECRET", "todo-app-secret")
 
 oauth = OAuth(app)
@@ -28,8 +31,13 @@ keycloak = oauth.register(
     name="keycloak",
     client_id=KEYCLOAK_CLIENT_ID,
     client_secret=KEYCLOAK_CLIENT_SECRET,
+    # Use internal URL for metadata fetch
     server_metadata_url=f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/.well-known/openid-configuration",
-    client_kwargs={"scope": "openid profile email"},
+    client_kwargs={
+        "scope": "openid profile email",
+        # Override authorization endpoint to use external URL for browser
+        "token_endpoint_auth_method": "client_secret_post",
+    },
 )
 
 # Model
@@ -42,6 +50,10 @@ class Todo(db.Model):
 with app.app_context():
     db.create_all()
 
+def get_external_auth_url():
+    """Return Keycloak auth URL with external hostname for browser redirect"""
+    return f"{KEYCLOAK_EXTERNAL_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/auth"
+
 # Routes
 @app.route("/")
 def index():
@@ -53,7 +65,11 @@ def index():
 @app.route("/login")
 def login():
     redirect_uri = url_for("auth_callback", _external=True)
-    return keycloak.authorize_redirect(redirect_uri)
+    # Override authorization_endpoint with external URL
+    return keycloak.authorize_redirect(
+        redirect_uri,
+        _authorization_endpoint=get_external_auth_url()
+    )
 
 @app.route("/auth/callback")
 def auth_callback():
@@ -65,7 +81,12 @@ def auth_callback():
 @app.route("/logout")
 def logout():
     session.clear()
-    return redirect(url_for("index"))
+    logout_url = (
+        f"{KEYCLOAK_EXTERNAL_URL}/realms/{KEYCLOAK_REALM}"
+        f"/protocol/openid-connect/logout"
+        f"?redirect_uri=http://todo.local"
+    )
+    return redirect(logout_url)
 
 @app.route("/add", methods=["POST"])
 def add():
