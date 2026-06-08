@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: todo-app
-          image: ghcr.io/odhub/todo-app:latest
+          image: docker.io/library/todo-app:latest
           ports:
             - containerPort: 5000
           env:
@@ -45,7 +45,7 @@ spec:
                   name: todo-app-secret
                   key: SECRET_KEY
             - name: KEYCLOAK_URL
-              value: "http://keycloak.local"
+              value: "http://keycloak.keycloak.svc.cluster.local"
             - name: KEYCLOAK_REALM
               value: "myrealm"
             - name: KEYCLOAK_CLIENT_ID
@@ -67,3 +67,5 @@ spec:
               port: 5000
             initialDelaySeconds: 20
             periodSeconds: 10
+          imagePullPolicy: Never
+          imagePullPolicy: Never
