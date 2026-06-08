@@ -3,6 +3,9 @@ kind: Deployment
 metadata:
   name: todo-app
   namespace: todo-app
+  annotations:
+    deployment.kubernetes.io/revision: "2"
+    description: "Todo App - Flask + PostgreSQL + Keycloak OIDC"
 spec:
   replicas: 1
   selector:
@@ -12,10 +15,12 @@ spec:
     metadata:
       labels:
         app: todo-app
+        version: "1.0"
     spec:
       containers:
         - name: todo-app
-          image: docker.io/library/todo-app:latest
+          image: ghcr.io/odhub/todo-app:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
           env:
@@ -46,6 +51,8 @@ spec:
                   key: SECRET_KEY
             - name: KEYCLOAK_URL
               value: "http://keycloak.keycloak.svc.cluster.local"
+            - name: KEYCLOAK_EXTERNAL_URL
+              value: "http://keycloak.local:8080"
             - name: KEYCLOAK_REALM
               value: "myrealm"
             - name: KEYCLOAK_CLIENT_ID
@@ -55,17 +62,24 @@ spec:
                 secretKeyRef:
                   name: todo-app-secret
                   key: KEYCLOAK_CLIENT_SECRET
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "250m"
           readinessProbe:
             httpGet:
               path: /healthz
               port: 5000
             initialDelaySeconds: 10
             periodSeconds: 5
+            failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /healthz
               port: 5000
             initialDelaySeconds: 20
             periodSeconds: 10
-          imagePullPolicy: Never
-          imagePullPolicy: Never
+            failureThreshold: 3
